@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>출결 체크 보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-base: #0A0B0E;
+    --bg-surface: #111318;
+    --bg-elevated: #1A1D24;
+    --bg-border: #2A2D36;
+    --text-primary: #E2E8F0;
+    --text-secondary: #94A3B8;
+    --text-muted: #475569;
+    --accent-blue: #5B6CF6;
+    --accent-blue-hover: #4F61EB;
+    --accent-purple: #8B5CF6;
+    --status-present-bg: #052e16;
+    --status-present-fg: #22c55e;
+    --status-late-bg: #422006;
+    --status-late-fg: #f97316;
+    --status-early-bg: #431407;
+    --status-early-fg: #fb923c;
+    --status-absent-bg: #3f0d0d;
+    --status-absent-fg: #ef4444;
+    --radius-card: 10px;
+    --radius-btn: 6px;
+  }
+
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: 'Fira Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--bg-border);
+    padding: 0 20px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .app-title {
+    font-family: 'Fira Code', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .header-icon {
+    width: 28px;
+    height: 28px;
+    background: var(--accent-blue);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .header-icon svg { width: 16px; height: 16px; }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-btn);
+    font-family: 'Fira Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 150ms ease;
+    white-space: nowrap;
+  }
+
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--bg-border);
+  }
+  .btn-ghost:hover { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--accent-blue); }
+
+  .btn-primary {
+    background: var(--accent-blue);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--accent-blue-hover); }
+
+  .btn-danger {
+    background: var(--status-absent-bg);
+    color: var(--status-absent-fg);
+    border: 1px solid var(--status-absent-fg);
+  }
+  .btn-danger:hover { background: #5a0f0f; }
+
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* DATE NAV */
+  .date-nav {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--bg-border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .date-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .date-arrow-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-elevated);
+    border: 1px solid var(--bg-border);
+    border-radius: var(--radius-btn);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 150ms ease;
+  }
+  .date-arrow-btn:hover { background: var(--bg-border); color: var(--text-primary); }
+  .date-arrow-btn svg { width: 16px; height: 16px; }
+
+  .current-date-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-family: 'Fira Code', monospace;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: var(--radius-btn);
+    transition: background 150ms;
+  }
+  .current-date-btn:hover { background: var(--bg-elevated); }
+
+  #date-picker {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    width: 0;
+    height: 0;
+  }
+
+  /* SUMMARY BAR */
+  .summary-bar {
+    background: var(--bg-base);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--bg-border);
+  }
+
+  .summary-counters {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .summary-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 64px;
+    padding: 8px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--bg-border);
+    border-radius: var(--radius-card);
+    position: relative;
+  }
+
+  .summary-item::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+  }
+
+  .summary-item.present::before { background: var(--status-present-fg); }
+  .summary-item.late::before { background: var(--status-late-fg); }
+  .summary-item.early::before { background: var(--status-early-fg); }
+  .summary-item.absent::before { background: var(--status-absent-fg); }
+
+  .summary-count {
+    font-family: 'Fira Code', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .summary-item.present .summary-count { color: var(--status-present-fg); }
+  .summary-item.late .summary-count { color: var(--status-late-fg); }
+  .summary-item.early .summary-count { color: var(--status-early-fg); }
+  .summary-item.absent .summary-count { color: var(--status-absent-fg); }
+
+  .summary-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .summary-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  /* STUDENT GRID */
+  .grid-container {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+  }
+
+  .students-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  @media (min-width: 480px) {
+    .students-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 640px) {
+    .students-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (min-width: 900px) {
+    .students-grid { grid-template-columns: repeat(5, 1fr); }
+  }
+  @media (min-width: 1200px) {
+    .students-grid { grid-template-columns: repeat(6, 1fr); }
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-state h3 {
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: var(--text-secondary);
+  }
+
+  .empty-state p { font-size: 13px; }
+
+  /* STUDENT CARD */
+  .student-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--bg-border);
+    border-left: 3px solid var(--bg-border);
+    border-radius: var(--radius-card);
+    padding: 10px 10px 8px;
+    cursor: pointer;
+    transition: all 150ms ease;
+    display: flex;
+    flex-direction: column;
+    min-height: 88px;
+    position: relative;
+    user-select: none;
+  }
+
+  .student-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+
+  .student-card:focus {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+  }
+
+  .student-card.status-present {
+    background: var(--status-present-bg);
+    border-left-color: var(--status-present-fg);
+  }
+
+  .student-card.status-late {
+    background: var(--status-late-bg);
+    border-left-color: var(--status-late-fg);
+  }
+
+  .student-card.status-early {
+    background: var(--status-early-bg);
+    border-left-color: var(--status-early-fg);
+  }
+
+  .student-card.status-absent {
+    background: var(--status-absent-bg);
+    border-left-color: var(--status-absent-fg);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .student-number {
+    font-family: 'Fira Code', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .status-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 20px;
+    border: 1px solid;
+    line-height: 1.4;
+  }
+
+  .status-badge.badge-present {
+    color: var(--status-present-fg);
+    border-color: var(--status-present-fg);
+    background: rgba(34, 197, 94, 0.1);
+  }
+  .status-badge.badge-late {
+    color: var(--status-late-fg);
+    border-color: var(--status-late-fg);
+    background: rgba(249, 115, 22, 0.1);
+  }
+  .status-badge.badge-early {
+    color: var(--status-early-fg);
+    border-color: var(--status-early-fg);
+    background: rgba(251, 146, 60, 0.1);
+  }
+  .status-badge.badge-absent {
+    color: var(--status-absent-fg);
+    border-color: var(--status-absent-fg);
+    background: rgba(239, 68, 68, 0.1);
+  }
+  .status-badge.badge-none {
+    color: var(--text-muted);
+    border-color: var(--bg-border);
+    background: transparent;
+  }
+
+  .student-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .card-memo {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(4px);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--bg-elevated);
+    border: 1px solid var(--bg-border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    animation: modal-in 200ms ease;
+  }
+
+  @keyframes modal-in {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .modal-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--bg-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .modal-close-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid var(--bg-border);
+    border-radius: var(--radius-btn);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 150ms;
+  }
+  .modal-close-btn:hover { background: var(--bg-border); color: var(--text-primary); }
+  .modal-close-btn svg { width: 14px; height: 14px; }
+
+  .modal-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--bg-border);
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  /* FORM */
+  .form-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    align-items: flex-end;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+  }
+
+  .form-group.number-field { max-width: 80px; }
+
+  label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  input[type="text"], input[type="number"], textarea {
+    background: var(--bg-surface);
+    border: 1px solid var(--bg-border);
+    border-radius: var(--radius-btn);
+    color: var(--text-primary);
+    font-family: 'Fira Sans', sans-serif;
+    font-size: 14px;
+    padding: 8px 10px;
+    width: 100%;
+    transition: border-color 150ms;
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+  }
+
+  textarea { resize: vertical; min-height: 64px; }
+
+  /* STUDENT LIST in MODAL */
+  .student-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .student-list-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--bg-border);
+    border-radius: var(--radius-btn);
+    gap: 10px;
+  }
+
+  .student-list-number {
+    font-family: 'Fira Code', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    min-width: 24px;
+  }
+
+  .student-list-name {
+    flex: 1;
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+
+  .student-list-actions { display: flex; gap: 6px; }
+
+  /* MEMO MODAL */
+  #memo-modal .modal { max-width: 360px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--accent-blue);
+    color: var(--text-primary);
+    padding: 10px 16px;
+    border-radius: var(--radius-btn);
+    font-size: 13px;
+    z-index: 100;
+    animation: toast-in 200ms ease;
+    pointer-events: none;
+  }
+
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+      </svg>
+    </div>
+    <span class="app-title" data-testid="app-title">출결 체크 보드</span>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-ghost" data-testid="manage-students-btn" onclick="openStudentModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>
+      </svg>
+      학생 관리
+    </button>
+    <button class="btn btn-ghost" data-testid="export-btn" onclick="exportData()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      내보내기
+    </button>
+  </div>
+</header>
+
+<!-- DATE NAV -->
+<div class="date-nav">
+  <div class="date-nav-left">
+    <button class="date-arrow-btn" data-testid="prev-date-btn" onclick="changeDate(-1)" aria-label="이전 날짜">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+    </button>
+    <button class="current-date-btn" data-testid="current-date" onclick="openDatePicker()" aria-label="날짜 선택"></button>
+    <input type="date" id="date-picker" onchange="onDatePickerChange(this.value)">
+    <button class="date-arrow-btn" data-testid="next-date-btn" onclick="changeDate(1)" aria-label="다음 날짜">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+    </button>
+  </div>
+  <button class="btn btn-ghost btn-sm" data-testid="today-btn" onclick="goToToday()">오늘</button>
+</div>
+
+<!-- SUMMARY BAR -->
+<div class="summary-bar">
+  <div class="summary-counters">
+    <div class="summary-item present">
+      <span class="summary-count" data-testid="summary-present" id="count-present">0</span>
+      <span class="summary-label">출석</span>
+    </div>
+    <div class="summary-item late">
+      <span class="summary-count" data-testid="summary-late" id="count-late">0</span>
+      <span class="summary-label">지각</span>
+    </div>
+    <div class="summary-item early">
+      <span class="summary-count" data-testid="summary-early" id="count-early">0</span>
+      <span class="summary-label">조퇴</span>
+    </div>
+    <div class="summary-item absent">
+      <span class="summary-count" data-testid="summary-absent" id="count-absent">0</span>
+      <span class="summary-label">결석</span>
+    </div>
+  </div>
+  <div class="summary-actions">
+    <button class="btn btn-ghost btn-sm" data-testid="all-present-btn" onclick="setAllPresent()">전체 출석</button>
+  </div>
+</div>
+
+<!-- STUDENT GRID -->
+<div class="grid-container">
+  <div class="students-grid" id="students-grid"></div>
+</div>
+
+<!-- STUDENT MANAGEMENT MODAL -->
+<div class="modal-overlay" id="student-modal" data-testid="student-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">학생 관리</span>
+      <button class="modal-close-btn" onclick="closeStudentModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <!-- Add/Edit form -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="student-name-input">이름</label>
+          <input type="text" id="student-name-input" data-testid="student-name-input" placeholder="예: 김민준" maxlength="20">
+        </div>
+        <div class="form-group number-field">
+          <label for="student-number-input">번호</label>
+          <input type="number" id="student-number-input" data-testid="student-number-input" placeholder="1" min="1" max="99">
+        </div>
+        <div style="padding-bottom: 0;">
+          <button class="btn btn-primary" data-testid="save-student-btn" onclick="saveStudent()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span id="save-btn-label">추가</span>
+          </button>
+        </div>
+      </div>
+      <input type="hidden" id="editing-student-id">
+
+      <!-- Student list -->
+      <div id="student-list-container" class="student-list"></div>
+    </div>
+    <div class="modal-footer">
+      <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        가져오기
+        <input type="file" accept=".json" style="display:none" onchange="importData(event)">
+      </label>
+      <button class="btn btn-ghost btn-sm" onclick="closeStudentModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEMO MODAL -->
+<div class="modal-overlay" id="memo-modal">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-header">
+      <span class="modal-title" id="memo-modal-title">메모</span>
+      <button class="modal-close-btn" onclick="closeMemoModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="memo-input">특이사항 메모 (선택)</label>
+        <textarea id="memo-input" placeholder="예: 버스 지연으로 지각, 병원 조퇴..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" onclick="closeMemoModal()">취소</button>
+      <button class="btn btn-primary btn-sm" onclick="saveMemo()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const STUDENTS_KEY = 'attendance_students';
+const RECORD_PREFIX = 'attendance_records_';
+
+let state = {
+  currentDate: todayStr(),
+  students: [],
+  memoTargetId: null,
+  editingStudentId: null,
+};
+
+const STATUS_CYCLE = ['출석', '지각', '조퇴', '결석'];
+const STATUS_CLASS = { '출석': 'present', '지각': 'late', '조퇴': 'early', '결석': 'absent' };
+const STATUS_BADGE_CLASS = { '출석': 'badge-present', '지각': 'badge-late', '조퇴': 'badge-early', '결석': 'badge-absent' };
+const STATUS_SHORT = { '출석': '출', '지각': '지', '조퇴': '조', '결석': '결' };
+
+// ─── DATE UTILS ──────────────────────────────────────────────────────────────
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function formatDateDisplay(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  const days = ['일','월','화','수','목','금','토'];
+  return `${y}년 ${m}월 ${d}일 (${days[dt.getDay()]})`;
+}
+
+function addDays(dateStr, n) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m-1, d+n);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+
+// ─── STORAGE ─────────────────────────────────────────────────────────────────
+function loadStudents() {
+  try { return JSON.parse(localStorage.getItem(STUDENTS_KEY) || '[]'); } catch { return []; }
+}
+
+function saveStudents(students) {
+  localStorage.setItem(STUDENTS_KEY, JSON.stringify(students));
+}
+
+function loadRecords(dateStr) {
+  try { return JSON.parse(localStorage.getItem(RECORD_PREFIX + dateStr) || '{}'); } catch { return {}; }
+}
+
+function saveRecords(dateStr, records) {
+  localStorage.setItem(RECORD_PREFIX + dateStr, JSON.stringify(records));
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function render() {
+  const grid = document.getElementById('students-grid');
+  const records = loadRecords(state.currentDate);
+
+  document.querySelector('[data-testid="current-date"]').textContent = formatDateDisplay(state.currentDate);
+
+  if (state.students.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <h3>학생이 없습니다</h3>
+        <p>"학생 관리" 버튼을 눌러 학생을 추가하세요.</p>
+      </div>`;
+    updateSummary(records);
+    return;
+  }
+
+  grid.innerHTML = state.students.map(s => {
+    const status = records[s.id]?.status || null;
+    const memo = records[s.id]?.memo || '';
+    const cardClass = status ? `status-${STATUS_CLASS[status]}` : '';
+    const badgeClass = status ? STATUS_BADGE_CLASS[status] : 'badge-none';
+    const badgeText = status ? STATUS_SHORT[status] : '—';
+    return `
+      <div class="student-card ${cardClass}"
+        data-testid="student-card-${s.id}"
+        data-id="${s.id}"
+        tabindex="0"
+        role="button"
+        aria-label="${s.name} ${status || '미체크'}"
+        onclick="cycleStatus(${s.id})"
+        oncontextmenu="openMemoModal(${s.id}, event)"
+        onkeydown="if(event.key==='Enter'||event.key===' ')cycleStatus(${s.id})">
+        <div class="card-header">
+          <span class="student-number">${String(s.number).padStart(2,'0')}번</span>
+          <span class="status-badge ${badgeClass}" data-testid="status-badge-${s.id}">${badgeText}</span>
+        </div>
+        <div class="student-name">${s.name}</div>
+        ${memo ? `<div class="card-memo">${memo}</div>` : ''}
+      </div>`;
+  }).join('');
+
+  updateSummary(records);
+}
+
+function updateSummary(records) {
+  const counts = { present: 0, late: 0, early: 0, absent: 0 };
+  Object.values(records).forEach(r => {
+    if (r.status === '출석') counts.present++;
+    else if (r.status === '지각') counts.late++;
+    else if (r.status === '조퇴') counts.early++;
+    else if (r.status === '결석') counts.absent++;
+  });
+  document.getElementById('count-present').textContent = counts.present;
+  document.getElementById('count-late').textContent = counts.late;
+  document.getElementById('count-early').textContent = counts.early;
+  document.getElementById('count-absent').textContent = counts.absent;
+}
+
+// ─── STATUS ──────────────────────────────────────────────────────────────────
+function cycleStatus(studentId) {
+  const records = loadRecords(state.currentDate);
+  const current = records[studentId]?.status || null;
+  const idx = current ? STATUS_CYCLE.indexOf(current) : -1;
+  const next = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
+  records[studentId] = { ...(records[studentId] || {}), status: next };
+  saveRecords(state.currentDate, records);
+  render();
+}
+
+function setAllPresent() {
+  if (state.students.length === 0) return;
+  const records = loadRecords(state.currentDate);
+  state.students.forEach(s => {
+    records[s.id] = { ...(records[s.id] || {}), status: '출석' };
+  });
+  saveRecords(state.currentDate, records);
+  render();
+  showToast('전체 출석으로 변경했습니다.');
+}
+
+// ─── DATE NAV ────────────────────────────────────────────────────────────────
+function changeDate(delta) {
+  state.currentDate = addDays(state.currentDate, delta);
+  render();
+}
+
+function goToToday() {
+  state.currentDate = todayStr();
+  render();
+}
+
+function openDatePicker() {
+  const picker = document.getElementById('date-picker');
+  picker.value = state.currentDate;
+  picker.style.pointerEvents = 'auto';
+  picker.showPicker ? picker.showPicker() : picker.click();
+}
+
+function onDatePickerChange(val) {
+  if (val) { state.currentDate = val; render(); }
+}
+
+// ─── STUDENT MODAL ───────────────────────────────────────────────────────────
+function openStudentModal() {
+  state.editingStudentId = null;
+  document.getElementById('student-name-input').value = '';
+  document.getElementById('student-number-input').value = '';
+  document.getElementById('editing-student-id').value = '';
+  document.getElementById('save-btn-label').textContent = '추가';
+  document.getElementById('add-student-btn') && (document.getElementById('add-student-btn').style.display = '');
+  renderStudentList();
+  document.getElementById('student-modal').classList.add('active');
+}
+
+function closeStudentModal() {
+  document.getElementById('student-modal').classList.remove('active');
+}
+
+function renderStudentList() {
+  const container = document.getElementById('student-list-container');
+  if (state.students.length === 0) {
+    container.innerHTML = '<p style="color:var(--text-muted);font-size:13px;text-align:center;padding:20px 0;">등록된 학생이 없습니다.</p>';
+    return;
+  }
+  container.innerHTML = state.students.map(s => `
+    <div class="student-list-item">
+      <span class="student-list-number">${String(s.number).padStart(2,'0')}</span>
+      <span class="student-list-name">${s.name}</span>
+      <div class="student-list-actions">
+        <button class="btn btn-ghost btn-sm" onclick="editStudent(${s.id})">편집</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})">삭제</button>
+      </div>
+    </div>`).join('');
+}
+
+function saveStudent() {
+  const nameInput = document.getElementById('student-name-input');
+  const numInput = document.getElementById('student-number-input');
+  const name = nameInput.value.trim();
+  const number = parseInt(numInput.value);
+
+  if (!name) { nameInput.focus(); return; }
+  if (!number || number < 1 || number > 99) { numInput.focus(); return; }
+
+  const editId = document.getElementById('editing-student-id').value;
+
+  if (editId) {
+    const id = parseInt(editId);
+    const student = state.students.find(s => s.id === id);
+    if (student) { student.name = name; student.number = number; }
+    document.getElementById('editing-student-id').value = '';
+    document.getElementById('save-btn-label').textContent = '추가';
+  } else {
+    const id = Date.now();
+    state.students.push({ id, name, number });
+  }
+
+  state.students.sort((a, b) => a.number - b.number);
+  saveStudents(state.students);
+
+  nameInput.value = '';
+  numInput.value = '';
+  nameInput.focus();
+  renderStudentList();
+  render();
+}
+
+function editStudent(id) {
+  const s = state.students.find(s => s.id === id);
+  if (!s) return;
+  document.getElementById('student-name-input').value = s.name;
+  document.getElementById('student-number-input').value = s.number;
+  document.getElementById('editing-student-id').value = id;
+  document.getElementById('save-btn-label').textContent = '수정';
+  document.getElementById('student-name-input').focus();
+}
+
+function deleteStudent(id) {
+  state.students = state.students.filter(s => s.id !== id);
+  saveStudents(state.students);
+  renderStudentList();
+  render();
+}
+
+// ─── MEMO MODAL ──────────────────────────────────────────────────────────────
+function openMemoModal(studentId, e) {
+  if (e) e.preventDefault();
+  const student = state.students.find(s => s.id === studentId);
+  if (!student) return;
+  state.memoTargetId = studentId;
+  document.getElementById('memo-modal-title').textContent = `메모 — ${student.name}`;
+  const records = loadRecords(state.currentDate);
+  document.getElementById('memo-input').value = records[studentId]?.memo || '';
+  document.getElementById('memo-modal').classList.add('active');
+}
+
+function closeMemoModal() {
+  document.getElementById('memo-modal').classList.remove('active');
+  state.memoTargetId = null;
+}
+
+function saveMemo() {
+  if (!state.memoTargetId) return;
+  const records = loadRecords(state.currentDate);
+  records[state.memoTargetId] = { ...(records[state.memoTargetId] || {}), memo: document.getElementById('memo-input').value.trim() };
+  saveRecords(state.currentDate, records);
+  closeMemoModal();
+  render();
+}
+
+// ─── EXPORT / IMPORT ─────────────────────────────────────────────────────────
+function exportData() {
+  const data = { students: state.students, records: {} };
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith(RECORD_PREFIX)) {
+      try { data.records[key.replace(RECORD_PREFIX, '')] = JSON.parse(localStorage.getItem(key)); } catch {}
+    }
+  }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `attendance_${state.currentDate}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('데이터를 내보냈습니다.');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.students) { saveStudents(data.students); state.students = data.students; }
+      if (data.records) {
+        Object.entries(data.records).forEach(([date, records]) => {
+          saveRecords(date, records);
+        });
+      }
+      renderStudentList();
+      render();
+      showToast('데이터를 가져왔습니다.');
+    } catch { showToast('파일 형식이 올바르지 않습니다.'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ─── TEST HELPERS ────────────────────────────────────────────────────────────
+window.__addStudent = function(name, number) {
+  const id = Date.now() + Math.floor(Math.random() * 1000);
+  state.students.push({ id, name, number: parseInt(number) });
+  state.students.sort((a, b) => a.number - b.number);
+  saveStudents(state.students);
+  render();
+  return id;
+};
+
+window.__setStatus = function(studentId, date, status) {
+  const records = loadRecords(date || state.currentDate);
+  records[studentId] = { ...(records[studentId] || {}), status };
+  saveRecords(date || state.currentDate, records);
+  if (!date || date === state.currentDate) render();
+};
+
+window.__getStatus = function(studentId, date) {
+  const records = loadRecords(date || state.currentDate);
+  return records[studentId]?.status || null;
+};
+
+window.__setDate = function(dateStr) {
+  state.currentDate = dateStr;
+  render();
+};
+
+window.__getSummary = function() {
+  const records = loadRecords(state.currentDate);
+  const counts = { present: 0, late: 0, early: 0, absent: 0 };
+  Object.values(records).forEach(r => {
+    if (r.status === '출석') counts.present++;
+    else if (r.status === '지각') counts.late++;
+    else if (r.status === '조퇴') counts.early++;
+    else if (r.status === '결석') counts.absent++;
+  });
+  return counts;
+};
+
+window.__setAllPresent = function() { setAllPresent(); };
+
+// Close modals on overlay click
+document.getElementById('student-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeStudentModal();
+});
+document.getElementById('memo-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeMemoModal();
+});
+
+// Name input enter key
+document.getElementById('student-name-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') document.getElementById('student-number-input').focus();
+});
+document.getElementById('student-number-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') saveStudent();
+});
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+function init() {
+  state.students = loadStudents();
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
